@@ -36,7 +36,7 @@ function style() {
 function reset() {
   timers.forEach(clearTimeout); timers = [];
   shown = null;
-  menu.hidden = true; $('#edit').hidden = $('#grab').hidden = $('#band').hidden = true; $('#ref').hidden = true; $('#ghost').value = 0;
+  menu.hidden = true; $('#edit').hidden = $('#grab').hidden = $('#tip').hidden = $('#band').hidden = true; $('#ref').hidden = true;
   pad.hidden = !S.input;
   pad.classList.remove('black');
   if (S.input) {
@@ -115,14 +115,26 @@ const db = new Promise((ok, ko) => {
 const store = async mode => (await db).transaction('img', mode).objectStore('img');
 
 /* Menú */
+const status = t => { $('#status').textContent = t; };
 document.querySelectorAll('[data-img]').forEach(i => i.onchange = async () => {
   const file = i.files[0];
   if (!file) return;
-  await loadImage(i.dataset.img, file);
-  if (imgs.ref && imgs.wall) auto();
-  compose();
-  try { (await store('readwrite')).put(file, i.dataset.img); }
-  catch { alert('No se ha podido guardar la imagen.'); }
+  try {
+    status('Cargando foto…');
+    await loadImage(i.dataset.img, file);
+    try { (await store('readwrite')).put(file, i.dataset.img); }
+    catch { alert('La foto se usará ahora, pero no se ha podido guardar.'); }
+    if (imgs.ref && imgs.wall) {
+      status('Montando el fondo, espera unos segundos…');
+      await new Promise(ok => setTimeout(ok, 100)); // deja que se vea el aviso
+      auto(); compose();
+      status('✓ Fondo montado. Vuelve con la flecha.');
+    } else {
+      compose();
+      status('Foto cargada. Falta la otra.');
+    }
+  } catch (e) { status('Error con la foto: ' + e.message); }
+  i.value = '';
 });
 const syncInputs = () => document.querySelectorAll('[data-s]').forEach(el => {
   el[el.type === 'checkbox' ? 'checked' : 'value'] = S[el.dataset.s];
@@ -139,7 +151,6 @@ document.querySelectorAll('[data-s]').forEach(el => {
     style();
   };
 });
-$('#ghost').oninput = e => { $('#ref').style.opacity = e.target.value; $('#ref').hidden = !+e.target.value || !$('#ref').src; };
 $('#done').onclick = reset;
 
 // Cada vez que se vuelve a la app, empieza de cero (salvo si estás en ajustes)
