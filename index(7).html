@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reloj</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{background:#000;overflow:hidden;height:100%;font-family:-apple-system,system-ui,sans-serif}
+.layer{position:fixed;top:0;left:0;width:100vw;height:100vh;height:100lvh;touch-action:none}
+[hidden]{display:none!important}
+.layer img,.layer canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+#date,#time{position:absolute;left:0;width:100%;text-align:center;color:#fff;white-space:nowrap;line-height:1;font-variant-numeric:tabular-nums}
+#time{transform-origin:top center;letter-spacing:-.01em}
+#hint{position:absolute;bottom:18%;width:100%;text-align:center;color:#888;font-size:15px}
+#pad{background:#000;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);padding:14vh 6vw 10vh}
+#pad div{display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:300;color:#6e6e73}
+#pad div[data-n="0"]{grid-column:2}
+#pad.black div{opacity:0}
+#menu{position:fixed;left:0;right:0;bottom:0;max-height:58vh;overflow-y:auto;background:rgba(28,28,30,.94);color:#fff;border-radius:20px 20px 0 0;padding:16px 18px calc(24px + env(safe-area-inset-bottom));touch-action:pan-y;font-size:15px}
+#menu h2{font-size:13px;font-weight:600;color:#98989f;margin:18px 0 4px}
+#menu label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;border-bottom:1px solid #3a3a3c}
+#menu input[type=range]{width:55%}
+#menu input[type=checkbox]{width:24px;height:24px;accent-color:#30d158}
+#menu select,#menu input[type=number]{background:#3a3a3c;color:#fff;border:0;border-radius:8px;padding:8px;font-size:16px;max-width:55%}
+#menu input[type=file]{max-width:55%;font-size:12px;color:#98989f}
+.big{width:100%;margin-top:18px;padding:14px;border:0;border-radius:12px;background:#0a84ff;color:#fff;font-size:17px;font-weight:600}
+#grab{z-index:1}
+#band{position:fixed;left:0;width:100%;border:2px dashed #ffd60a;pointer-events:none;z-index:1}
+#edit{position:fixed;z-index:2;left:8px;right:8px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:4px;background:#1c1c1e;border-radius:14px;padding:6px}
+#edit button{flex:1;border:0;border-radius:9px;padding:12px 0;background:none;color:#fff;font-size:13px}
+#edit button.on{background:#0a84ff}
+</style>
+</head>
+<body>
+<main id="lock" class="layer">
+  <canvas id="wall" hidden></canvas>
+  <div id="date"></div><div id="time"></div>
+  <img id="ref" alt="" hidden>
+  <p id="hint">Desliza dos dedos hacia abajo</p>
+</main>
+<div id="pad" class="layer" hidden></div>
+
+<section id="menu" hidden>
+  <h2>Capturas</h2>
+  <label>Pantalla bloqueada con hora <input type="file" accept="image/*" data-img="ref"></label>
+  <label>Imagen de fondo <input type="file" accept="image/*" data-img="wall"></label>
+
+  <h2>Truco</h2>
+  <label>Dirección
+    <select data-s="dir"><option value="back">Back in Time (atrás)</option><option value="future">Future (adelante)</option></select></label>
+  <label>Input Mode <input type="checkbox" data-s="input"></label>
+  <label>Input Mode Black <input type="checkbox" data-s="black"></label>
+  <label>Número fijo (sin Input Mode) <input type="number" inputmode="numeric" min="0" max="720" data-s="fixed"></label>
+
+  <h2>Ajuste del reloj</h2>
+  <label>Ver captura encima <input type="range" min="0" max="1" step=".05" id="ghost" value="0"></label>
+  <label>Tipografía
+    <select data-s="font">
+      <option value="-apple-system,system-ui,sans-serif">San Francisco</option>
+      <option value="ui-rounded,-apple-system,sans-serif">SF redondeada</option>
+      <option value="ui-serif,Georgia,serif">New York (serif)</option>
+      <option value="ui-monospace,Menlo,monospace">SF Mono</option>
+      <option value="'Helvetica Neue',Arial,sans-serif">Helvetica</option>
+    </select></label>
+  <label>Grosor <input type="range" min="100" max="900" step="100" data-s="weight"></label>
+  <label>Color <input type="color" data-s="color"></label>
+  <label>Hora: posición <input type="range" min="5" max="45" step=".1" data-s="timeY"></label>
+  <label>Hora: tamaño <input type="range" min="12" max="45" step=".2" data-s="size"></label>
+  <label>Hora: estirar <input type="range" min=".8" max="2.5" step=".02" data-s="stretch"></label>
+  <label>Fecha: posición <input type="range" min="3" max="40" step=".1" data-s="dateY"></label>
+  <label>Fecha: tamaño <input type="range" min="3" max="8" step=".1" data-s="dateSize"></label>
+  <button id="openEdit" class="big">Editor visual</button>
+  <button id="done" class="big">Guardar y probar</button>
+</section>
+<div id="grab" class="layer" hidden></div>
+<div id="band" hidden></div>
+<nav id="edit" hidden><button data-tool="time" class="on">Hora</button><button data-tool="date">Fecha</button><button data-tool="band">Franja</button><button data-tool="wall">Fondo</button><button data-tool="ghost">Comparar</button><button data-tool="done">Listo</button></nav>
+<script src="app.js"></script>
+<script src="edit.js"></script>
+</body>
+</html>
