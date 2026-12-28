@@ -21,7 +21,10 @@ function gray(ctx, w, h) {
 
 // Busca cómo ha encuadrado el móvil el fondo y hasta dónde llegan hora y fecha
 function auto() {
-  const ref = imgs.ref, ratio = ref.height / ref.width;
+  const ref = imgs.ref, ratio = ref.height / ref.width, full = imgs.wall;
+  const [mini, m] = canvas(390, Math.round(390 * full.height / full.width));
+  m.drawImage(full, 0, 0, mini.width, mini.height);
+  imgs.wall = mini;
   const sample = w => {
     const h = Math.round(w * ratio), [, a] = canvas(w, h), [, b] = canvas(w, h);
     a.drawImage(ref, 0, 0, w, h);
@@ -65,6 +68,7 @@ function auto() {
       if (!iOS) S.bandTop = Math.max(0, first / big.h * 100 - 2);
     }
   }
+  imgs.wall = full;
   save(); syncInputs(); style();
   if (!ok) alert('No he podido encajar el fondo solo. Ajústalo en el editor visual.');
 }
@@ -95,6 +99,7 @@ function compose() {
 
 async function loadImage(key, blob) {
   imgs[key] = await createImageBitmap(blob);
+  const p = $('#p-' + key); p.textContent = '✓ Cambiar'; p.classList.add('ok');
   if (key === 'ref') $('#ref').src = URL.createObjectURL(blob);
 }
 
@@ -114,11 +119,11 @@ function refresh() {
   queued = true;
   requestAnimationFrame(() => { queued = false; style(); compose(); drawBand(); syncInputs(); save(); });
 }
-$('#openEdit').onclick = () => { menu.hidden = true; bar.hidden = grab.hidden = false; drawBand(); };
+$('#openEdit').onclick = () => { menu.hidden = true; bar.hidden = grab.hidden = $('#tip').hidden = false; drawBand(); };
 bar.onclick = e => {
   const t = e.target.dataset.tool;
   if (!t) return;
-  if (t === 'done') { bar.hidden = grab.hidden = band.hidden = true; $('#ref').hidden = true; menu.hidden = false; return; }
+  if (t === 'done') { bar.hidden = grab.hidden = band.hidden = $('#tip').hidden = true; $('#ref').hidden = true; menu.hidden = false; return; }
   if (t === 'ghost') { const r = $('#ref'); r.style.opacity = .5; r.hidden = !r.hidden || !imgs.ref; return; }
   tool = t;
   bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
